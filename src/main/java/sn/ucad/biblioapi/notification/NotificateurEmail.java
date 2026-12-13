@@ -1,10 +1,19 @@
 package sn.ucad.biblioapi.notification;
 
-// TODO ch04 (TP 2, étape 7) : faire de cette implémentation un bean.
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Component;
+
+@Component   // bean
+@Primary     // << LE préféré quand plusieurs Notificateur existent (étape 7)
 public class NotificateurEmail implements Notificateur {
+
+    private static final Logger log = LoggerFactory.getLogger(NotificateurEmail.class);
 
     @Override
     public String envoyer(String destinataire, String message) {
-        throw new UnsupportedOperationException("TODO ch04 : journaliser l'envoi et renvoyer \"EMAIL\"");
+        log.info("EMAIL a {} : {}", destinataire, message);
+        return "EMAIL";
     }
 }

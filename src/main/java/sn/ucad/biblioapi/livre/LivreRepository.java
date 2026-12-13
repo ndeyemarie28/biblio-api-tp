@@ -1,30 +1,51 @@
 package sn.ucad.biblioapi.livre;
 
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Repository;
 
-// TODO ch04 (TP 2, étape 1) : déclarer cette classe comme bean de la couche « dépôt ».
+@Repository   // bean de la couche "données"
 public class LivreRepository {
 
-    // TODO ch04 : un Logger, et une Map<String, Livre> (clé : l'ISBN) sûre entre plusieurs fils.
+    private static final Logger log = LoggerFactory.getLogger(LivreRepository.class);
+
+    // Map ISBN -> Livre, sûre entre plusieurs fils d'exécution (threads)
+    private final Map<String, Livre> parIsbn = new ConcurrentHashMap<>();
 
     public LivreRepository() {
-        // TODO ch04 : journaliser « 1. Construction de LivreRepository ».
+        log.info("1. Construction de LivreRepository");
     }
 
-    // TODO ch04 : une méthode @PostConstruct qui range trois livres d'exemple, puis journalise
-    //             « 2. @PostConstruct : 3 livres chargés ».
-    // TODO ch04 (étape 8) : une méthode @PreDestroy qui journalise l'arrêt du dépôt.
+    @PostConstruct   // exécuté juste APRÈS la création du bean
+    public void chargerExemples() {
+        save(new Livre("978-2070360024", "L'Etranger", 1942));
+        save(new Livre("978-2070413119", "Une si longue lettre", 1979));
+        save(new Livre("978-2266111560", "Fondation", 1951));
+        log.info("2. @PostConstruct : 3 livres charges");
+    }
+
+    @PreDestroy   // exécuté juste AVANT l'arrêt de l'application (étape 8)
+    public void fermeture() {
+        log.info("@PreDestroy : arret du depot LivreRepository");
+    }
 
     public List<Livre> findAll() {
-        throw new UnsupportedOperationException("TODO ch04 : tous les livres");
+        return new ArrayList<>(parIsbn.values());
     }
 
     public Optional<Livre> findByIsbn(String isbn) {
-        throw new UnsupportedOperationException("TODO ch04 : le livre de cet ISBN");
+        return Optional.ofNullable(parIsbn.get(isbn));
     }
 
     public Livre save(Livre livre) {
-        throw new UnsupportedOperationException("TODO ch04 : ranger le livre (clé : son ISBN)");
+        parIsbn.put(livre.isbn(), livre);
+        return livre;
     }
 }
