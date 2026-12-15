@@ -1,20 +1,47 @@
 package sn.ucad.biblioapi.livre;
 
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import java.net.URI;
+import java.util.List;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/livres")        // préfixe commun à toutes les méthodes de la classe
+@RequestMapping("/api/livres")
 public class LivreController {
     private final LivreService service;
 
-    public LivreController(LivreService service) {
-        this.service = service;
+    public LivreController(LivreService service) { this.service = service; }
+
+    @GetMapping
+    public List<Livre> lister(@RequestParam(required = false) String titre) {
+        return (titre == null) ? service.tous() : service.rechercher(titre);
     }
 
-    // TODO ch06 : GET    /api/livres?titre=...  -> 200 et la liste (filtre facultatif)
-    // TODO ch06 : GET    /api/livres/{id}       -> 200 et le livre, ou 404 (ResponseEntity)
-    // TODO ch06 : POST   /api/livres            -> 201, en-tête Location et le livre créé
-    // TODO ch06 : PUT    /api/livres/{id}       -> 200 et le livre remplacé, ou 404
-    // TODO ch06 : DELETE /api/livres/{id}       -> 204, ou 404
+    @GetMapping("/{id}")
+    public ResponseEntity<Livre> lire(@PathVariable Long id) {
+        return service.parId(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping
+    public ResponseEntity<Livre> creer(@RequestBody Livre livre) {
+        Livre cree = service.creer(livre);
+        URI emplacement = URI.create("/api/livres/" + cree.id());
+        return ResponseEntity.created(emplacement).body(cree);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Livre> remplacer(@PathVariable Long id, @RequestBody Livre livre) {
+        return service.remplacer(id, livre)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> supprimer(@PathVariable Long id) {
+        return service.supprimer(id)
+                ? ResponseEntity.noContent().build()
+                : ResponseEntity.notFound().build();
+    }
 }
